@@ -20,6 +20,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground-lo); }
 body {
+  touch-action: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
   font-family: var(--ui); font-size: 15px; line-height: 1.35; color: var(--ink);
   font-synthesis: none; -webkit-font-smoothing: antialiased; user-select: none;
 }
@@ -87,9 +88,9 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
   background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px var(--tick, 10px)); background-position: var(--phase, 0px) 0; opacity: .55; }
 #scrub .knob { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--lemon); box-shadow: 0 0 0 1.5px var(--ink); }
 
-#home { position: fixed; right: 34px; bottom: 30px; width: 196px; height: 168px; display: none; cursor: grab; }
+#home { position: fixed; right: 34px; bottom: 30px; width: 196px; height: 168px; display: none; cursor: grab; touch-action: none; }
 #app[data-mode="overview"] #home, #app[data-mode="focus"] #home { display: block; }
-#home .slot { position: absolute; left: 6px; right: 6px; top: 6px; height: 128px; border-radius: 8px; border: 1px dashed rgba(0, 0, 0, .22); }
+#home .slot { position: absolute; left: 6px; right: 6px; top: 6px; height: var(--slot, 128px); border-radius: 8px; border: 1px dashed rgba(0, 0, 0, .22); }
 #home .label { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 13px; color: var(--graphite); }
 
 /* ---------------------------------------------------------------- words and controls */
@@ -113,7 +114,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
 #next { right: 22px; }
 #app[data-mode="focus"] .chev { display: grid; }
 
-#journey { position: fixed; left: 50%; bottom: 30px; width: 420px; height: 52px; margin-left: -210px; display: none; }
+#journey { position: fixed; left: 50%; bottom: 30px; width: 420px; height: 52px; margin-left: -210px; display: none; transform-origin: 50% 100%; }
 #app[data-mode="overview"] #journey, #app[data-mode="focus"] #journey { display: block; }
 #path { position: absolute; left: 0; top: 0; width: 420px; height: 40px; }
 #path path { stroke: rgba(0, 0, 0, .28); stroke-width: 1.3; stroke-dasharray: 2 5; }
@@ -144,6 +145,32 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
 #loader i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .2s; }
 #app:not([data-mode="loading"]) #loader { display: none; }
 
+/* ---------------------------------------------------------------- phones */
+@media (pointer: coarse) {
+  #marks button { left: -17px; top: -17px; width: 34px; height: 34px; }      /* a finger-sized target around each dot */
+  #actions button { padding: 10px 14px; }
+}
+@media (max-width: 640px) {                                                  /* portrait: title on top, buttons under it */
+  #brand { left: 16px; top: 14px; }
+  #actions { left: 6px; right: auto; top: 56px; }
+  #actions button { padding: 8px 10px; }
+  #home { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #journey { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .chev { width: 44px; height: 44px; margin-top: -22px; }
+  #prev { left: 2px; }
+  #next { right: 2px; }
+  #cue { bottom: 16vh; }
+}
+@media (max-height: 480px) and (min-width: 641px) {                          /* phone on its side */
+  #brand { left: 20px; top: 10px; }
+  #brand .by { display: none; }
+  #actions { right: 14px; top: 4px; }
+  #home { right: 14px; bottom: 10px; }
+  #journey { bottom: 8px; }
+  .chev { width: 44px; height: 44px; margin-top: -22px; }
+  #prev { left: 8px; }
+  #next { right: 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

@@ -13,6 +13,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
+  const NO_HOVER = matchMedia("(hover: none)").matches;
   let ran = false;                                               // only for this visit; a refresh starts from zero
 
   // ---------------------------------------------------------------- what is highlighted
@@ -76,7 +77,7 @@
     cardStored: () => Z().S.mode === "focus" && Z().S.card.state === "home" && !Z().S.card.dragging,   // let go and tucked away in its slot
     backToOverview: () => Z().S.mode === "overview" && Z().S.settled,
     turnedOver: () => Z().S.mode === "overview" && Z().S.side === "back" && Z().S.settled,
-    hoveredJourney: (step) => T.dwell >= (step.dwellMs || 1200)
+    hoveredJourney: (step) => T.dwell >= (NO_HOVER ? step.dwellTouchMs || 4500 : step.dwellMs || 1200)
   };
   const RESOLVERS = {
     gridCard: () => {
@@ -188,9 +189,12 @@
     if (T.stage === "pending") {
       if (TRIGGERS[step.trigger]()) { T.stage = "showing"; T.phase = undefined; } else return;
     }
-    if (step.completion === "hoveredJourney" && T.cfg) {          // the pointer has to rest over the journey line
-      const r = TARGETS.journey(), p = T.pointer;
-      if (r && p && p.x >= r.x - 12 && p.x <= r.x + r.w + 12 && p.y >= r.y - 12 && p.y <= r.y + r.h + 12) T.dwell += dt;
+    if (step.completion === "hoveredJourney" && T.cfg) {
+      if (NO_HOVER) { if (T.hintReady) T.dwell += dt; }              // a finger cannot hover: the hint simply stays a few seconds (or a tap on the line ends it)
+      else {                                                         // the pointer has to rest over the journey line
+        const r = TARGETS.journey(), p = T.pointer;
+        if (r && p && p.x >= r.x - 12 && p.x <= r.x + r.w + 12 && p.y >= r.y - 12 && p.y <= r.y + r.h + 12) T.dwell += dt;
+      }
     }
     if (COMPLETIONS[step.completion](step)) {
       hideHint();
@@ -207,7 +211,7 @@
   function placeHint(rects, cfg) {
     const rect = rects[0];
     const d = T.dom, pos = cfg.position || {}, gap = pos.gap == null ? 16 : pos.gap, margin = 14;
-    const aw = T.hasArrow ? 56 : 0, ag = T.hasArrow ? 6 : 0, vw = innerWidth, vh = innerHeight;
+    const aw = T.hasArrow ? (innerWidth <= 640 ? 40 : 56) : 0, ag = T.hasArrow ? 6 : 0, vw = innerWidth, vh = innerHeight;
     const size = (side) => (side === "above" || side === "below" ? { w: Math.max(T.tw, aw), h: T.th + ag + aw } : { w: T.tw + ag + aw, h: Math.max(T.th, aw) });
     // never cover the zine, the card's slot, the journey line or the buttons (unless that is the highlight itself)
     const keep = [visiblePages(), "#home", "#journey", "#turnBtn", "#stripBtn"].map((k) => (typeof k === "string" ? rectOf(document.querySelector(k)) : k));
@@ -299,6 +303,11 @@
   }
   function onWheel(e) { if (T && !(T.cfg && T.cfg.allowArrows)) { e.stopImmediatePropagation(); e.preventDefault(); } }
   const onPointer = (e) => { if (T) T.pointer = { x: e.clientX, y: e.clientY }; };
+  function onTap(e) {                                            // touching the journey line counts as visiting it
+    if (!T || !T.cfg || CFG.steps[T.i].completion !== "hoveredJourney") return;
+    const r = TARGETS.journey();
+    if (r && e.clientX >= r.x && e.clientX <= r.x + r.w && e.clientY >= r.y && e.clientY <= r.y + r.h) T.dwell = 1e9;
+  }
 
   // ---------------------------------------------------------------- start / finish
   function start(force) {
@@ -312,6 +321,7 @@
     addEventListener("keydown", onKey, true);
     addEventListener("wheel", onWheel, { capture: true, passive: false });
     addEventListener("pointermove", onPointer, true);
+    addEventListener("pointerdown", onTap, true);
     T.raf = requestAnimationFrame(frame);
   }
   function finish() {
@@ -324,6 +334,7 @@
     removeEventListener("keydown", onKey, true);
     removeEventListener("wheel", onWheel, { capture: true });
     removeEventListener("pointermove", onPointer, true);
+    removeEventListener("pointerdown", onTap, true);
     const z = Z(); if (z) z.S.tutorialActive = false;
     T = null;
     setTimeout(() => t.dom.root.remove(), 700);

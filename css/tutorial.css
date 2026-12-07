@@ -46,3 +46,12 @@
 #tut .tut-arrow-art img, #tut .tut-arrow-art svg { display: block; max-width: 100%; max-height: 100%; }
 #tut .tut-arrow-art svg { width: 46px; height: 46px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 8px rgba(8, 18, 30, .4)); }
 @keyframes tut-nod { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(5px); } }
+
+/* phones: smaller words and arrow, so the hint stays out of the drawing */
+@media (max-width: 640px) {
+  #tut .tut-text { font-size: 19px; }
+  #tut .tut-inner[data-size="large"] .tut-text { font-size: 23px; }
+  #tut .tut-extra { font-size: 14px; margin-top: 8px; }
+  #tut .tut-arrow { width: 40px; height: 40px; }
+  #tut .tut-arrow-art svg { width: 32px; height: 32px; }
+}

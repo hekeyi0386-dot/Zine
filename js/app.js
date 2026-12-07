@@ -42,7 +42,7 @@
   const yawOf = (k, phi, a1) => SIGN * a1 + (k % 2 ? -SIGN * phi : 0);   // angle of page k to the viewer
 
   // camera targets for each state
-  function focusScale() { return Math.min(innerWidth * 0.6 / W, innerHeight * 0.58 / H); }
+  function focusScale() { return Math.min(innerWidth * (innerWidth <= 640 ? 0.86 : 0.6) / W, innerHeight * 0.58 / H); }
   function introScale() { return Math.min(innerWidth * 0.3 / W, innerHeight * 0.36 / H); }
   function overviewScale(phi, a1) {
     const Ms = chain(phi, a1);
@@ -229,7 +229,18 @@
   }
 
   // ---------------------------------------------------------------- the viewer card
-  const HOME_REF = 150;
+  // the Grid Card's slot: 150 on a desktop, smaller on a phone (the slot box is sized from it in layoutUI)
+  let HOME_REF = 150, SLOT_H = 128;
+  const compactUI = () => innerWidth <= 640 || innerHeight <= 480;
+  function layoutUI() {
+    HOME_REF = compactUI() ? 100 : 150;
+    const k = HOME_REF / 150;
+    SLOT_H = 128 * k;
+    homeBtn.style.width = `${196 * k}px`; homeBtn.style.height = `${168 * k}px`;
+    homeBtn.style.setProperty("--slot", `${SLOT_H}px`);
+    const j = Math.min(1, (innerWidth - 24) / 420, innerHeight <= 480 ? 0.85 : 1);      // the journey line shrinks to fit a narrow screen
+    $("#journey").style.transform = j < 1 ? `scale(${j})` : "";
+  }
   function liveRef() {
     const d = drawingRect();
     if (d) return d.css.w;
@@ -242,7 +253,7 @@
   }
   function homePos() {
     const b = homeBtn.getBoundingClientRect(), d = dims(HOME_REF);
-    return { x: b.left + (b.width - d.w - d.tw) / 2, y: b.top + 6 + (128 - d.h) / 2, ref: HOME_REF, rot: -5 };
+    return { x: b.left + (b.width - d.w - d.tw) / 2, y: b.top + 6 + (SLOT_H - d.h) / 2, ref: HOME_REF, rot: -5 };
   }
   function alignTarget(d, c) {
     const { w, h } = dims(c.ref);
@@ -596,9 +607,13 @@
     viewport.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
     viewport.addEventListener("pointerup", (e) => {
       if (!down) return;
-      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6;
+      const sx = down.x, sy = down.y, moved = Math.hypot(e.clientX - sx, e.clientY - sy) > 6;
       down = null;
-      if (moved) return;
+      if (moved) {                                                 // a swipe sideways turns to the next / previous page
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (S.mode === "focus" && !S.card.dragging && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
+        return;
+      }
       if (S.mode === "intro") { unfold(); return; }
       const f = faceAt(e.clientX, e.clientY);
       if (S.mode === "overview") { if (f) focusPage(+f.dataset.index); }
@@ -655,6 +670,7 @@
       else if (e.key === "Enter" && S.mode === "intro") unfold();
     });
     addEventListener("resize", () => {
+      layoutUI();
       S.dpr = window.devicePixelRatio || 1;
       ink.width = Math.round(innerWidth * S.dpr); ink.height = Math.round(innerHeight * S.dpr);
       if (S.mode !== "loading") { S.animId++; Object.assign(S.cam, target(S.mode === "opening" ? "overview" : S.mode)); if (S.mode === "opening") setMode("overview"); S.settled = true; applyCam(); }
@@ -667,6 +683,7 @@
   async function init() {
     S.dpr = window.devicePixelRatio || 1;
     ink.width = Math.round(innerWidth * S.dpr); ink.height = Math.round(innerHeight * S.dpr);
+    layoutUI();
     applyWords();
     buildStrip();
     buildJourney();

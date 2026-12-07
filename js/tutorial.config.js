@@ -107,6 +107,7 @@ window.ZINE_TUTORIAL = {
     {
       id: "yourJourney",
       trigger: "overviewIdle", completion: "hoveredJourney",
+      dwellTouchMs: 4500,                                // on a touch screen (no hovering): how long the hint stays before the tutorial ends
       dwellMs: 1400,                                     // how long the pointer has to rest over the journey line
       hint: "Follow your journey and see which pages you’ve explored.", art: null,
       // small key under the hint (temporary text; dot = white | black | yellow)
