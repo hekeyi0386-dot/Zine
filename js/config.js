@@ -172,8 +172,8 @@ window.ZINE = {
 
   words: {
     wordmark: "Design\u2026 I guess?",
-    byline: "A scanimation zine by Keyi He",
-    unfold: "Click the zine to unfold it",
+    byline: "A scanimation Zine by Keyi He",
+    unfold: "Click the Zine to unfold it",
     turnOver: "Turn over",
     wholeStrip: "View Full Zine",
     gridCard: "Grid Card"
