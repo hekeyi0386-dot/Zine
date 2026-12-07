@@ -1,9 +1,10 @@
 /* Design... I guess?  -  stage, type and controls.
    Palette is taken from the zine itself: ink black, paper white, the back side's sky blue and lemon yellow. */
 @font-face {
-  font-family: "Bricolage";
-  src: url("../assets/fonts/BricolageGrotesque.ttf") format("truetype");
-  font-weight: 200 800; font-stretch: 75% 100%; font-display: swap;
+  font-family: "Gochi Hand";
+  src: url("../assets/fonts/GochiHand-Regular.ttf") format("truetype");
+  font-weight: 400; font-style: normal; font-display: swap;
+  size-adjust: 112%;                 /* Gochi Hand sets small: this keeps the existing size hierarchy readable */
 }
 :root {
   --ink: #000;
@@ -14,13 +15,13 @@
   --ground-hi: #f7fafc;
   --ground-lo: #e3ebf1;
   --hair: rgba(0, 0, 0, .16);
-  --ui: "Bricolage", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui: "Gochi Hand", "Nerko One", "Comic Sans MS", cursive;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground-lo); }
 body {
   font-family: var(--ui); font-size: 15px; line-height: 1.35; color: var(--ink);
-  font-variation-settings: "opsz" 14; -webkit-font-smoothing: antialiased; user-select: none;
+  font-synthesis: none; -webkit-font-smoothing: antialiased; user-select: none;
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }

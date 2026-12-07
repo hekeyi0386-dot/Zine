@@ -2,14 +2,15 @@
 #tut { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; transition: opacity .55s ease; }
 #tut.out { opacity: 0; }
 
-/* the spotlight: a see-through rectangle whose huge shadow dims everything around it */
-#tut .tut-hole {
-  position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease;
-  box-shadow: 0 0 0 100vmax var(--tut-dim, rgba(18, 30, 44, .5)), 0 0 34px 2px rgba(255, 255, 255, .28);
-}
-#tut.dim .tut-hole { opacity: 1; }
+/* the dimmed overlay: an svg with a hole for every highlight */
+#tut .tut-dim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+#tut.dim .tut-dim { opacity: 1; }
+#tut .tut-glows { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+#tut.dim .tut-glows { opacity: 1; }
+#tut .tut-glow { position: absolute; left: 0; top: 0; box-shadow: 0 0 34px 2px rgba(255, 255, 255, .28); }
 
-/* four blockers around the spotlight stop clicks everywhere except inside it */
+/* the screen outside the highlights swallows clicks (everything inside them stays usable) */
+#tut .tut-blocks { position: absolute; inset: 0; pointer-events: none; }
 #tut .tut-block { position: absolute; pointer-events: auto; background: transparent; }
 #tut .tut-block.all { inset: 0; display: none; }
 #tut.shut .tut-block.all { display: block; }

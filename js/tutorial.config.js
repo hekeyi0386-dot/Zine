@@ -8,7 +8,7 @@
      arrow         hand-drawn arrow image (draw it pointing DOWN, it is rotated towards the highlight automatically)
                    null = built-in temporary arrow, false = no arrow
      arrowRotate   true = rotate the arrow towards the highlight, false = use your drawing exactly as it is
-     target        what is highlighted (see TARGETS in tutorial.js: "zine", "gridCardHome", "drawingAndCard", "nextChevron",
+     target        what is highlighted (see TARGETS in tutorial.js: "zine", "gridCardHome", "drawingAndCard", "storageAndCard", "nextChevron",
                    "viewFullZine", "turnOver", "journey", or any CSS selector such as "#turnBtn")
      pad / radius  breathing room around the highlight, and its corner radius, in px
      position      where the hint sits: prefer = sides in order of preference ("above" | "below" | "left" | "right"),
@@ -20,7 +20,6 @@
      transition    spotlightMs = how long the spotlight takes to glide there, hintDelayMs = delay before the hint fades in
      afterMs       pause after the step is done, before the next one starts (lets the visitor enjoy what they just did) */
 window.ZINE_TUTORIAL = {
-  storageKey: "zine.tutorial.v1",       // localStorage: "done" once the tutorial has been finished
   dim: "rgba(18, 30, 44, .5)",          // colour of the dimmed overlay (kept light, the zine stays visible)
   steps: [
     {
@@ -73,6 +72,17 @@ window.ZINE_TUTORIAL = {
         size: "large",
         transition: { spotlightMs: 600, hintDelayMs: 300 }
       }
+    },
+    {
+      id: "putAway",
+      trigger: "focusSettled", completion: "cardStored",
+      hint: "Drag the Grid Card back here to put it away.", art: null,
+      target: "storageAndCard",                          // two highlights: the card's slot and the Grid Card itself (the first one is what the hint points at)
+      pad: 12, radius: 18,
+      arrow: null, arrowRotate: true,
+      position: { prefer: ["left", "above"], align: "center", gap: 16 },
+      transition: { spotlightMs: 700, hintDelayMs: 350 },
+      afterMs: 400
     },
     {
       id: "viewFullZine",

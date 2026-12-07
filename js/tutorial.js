@@ -1,8 +1,8 @@
 /* Design... I guess?  -  onboarding tutorial (spotlight). A separate module: it only READS the zine's state
    (window.__zine) and never drives the zine itself. Content of the steps: js/tutorial.config.js
 
-   Testing:  open the site with  ?tutorial=reset   (forgets that the tutorial was finished and shows it again)
-             or run  ZineTutorial.reset()  in the console.   Shift+Esc skips it.                                    */
+   It runs once per visit: every refresh / re-opening of the site starts it again (nothing is stored).
+   Testing:  Shift+Esc skips it;  ZineTutorial.start() in the console runs it right now.                          */
 (() => {
   "use strict";
   const CFG = window.ZINE_TUTORIAL;
@@ -13,14 +13,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
-  // ---------------------------------------------------------------- remembering
-  const done = () => { try { return localStorage.getItem(CFG.storageKey) === "done"; } catch (e) { return false; } };
-  const markDone = () => { try { localStorage.setItem(CFG.storageKey, "done"); } catch (e) {} };
-  const forget = () => { try { localStorage.removeItem(CFG.storageKey); } catch (e) {} };
-  try {
-    const q = new URLSearchParams(location.search);
-    if (q.get("tutorial") === "reset") { forget(); q.delete("tutorial"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
-  } catch (e) {}
+  let ran = false;                                               // only for this visit; a refresh starts from zero
 
   // ---------------------------------------------------------------- what is highlighted
   const rectOf = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; };
@@ -35,6 +28,11 @@
     const S = Z().S;
     return S.mode === "focus" ? rectOf(S.faces[S.focus][S.side]) : union(S.faces.map((f) => rectOf(f[S.side])));
   };
+  const visiblePages = () => {                                   // what the visitor can see of the zine, neighbours included
+    const S = Z().S;
+    if (S.mode !== "focus") return pageRect();
+    return union([S.focus - 1, S.focus, S.focus + 1].filter((k) => k >= 0 && k < S.faces.length).map((k) => rectOf(S.faces[k][S.side])));
+  };
   const TARGETS = {
     zine: pageRect,
     gridCardHome: () => rectOf(document.querySelector("#home")),
@@ -48,17 +46,26 @@
       if (!d) return rectOf(z.S.faces[z.S.focus] && z.S.faces[z.S.focus].front);
       const m = z.C.scan.cardMarginStripes * (d.sw / z.S.dpr), my = d.css.h * z.C.scan.cardMarginY;
       const room = { x: d.css.x - m, y: d.css.y - my, w: d.css.w + 2 * m + d.css.h * 0.13, h: d.css.h + 2 * my + 40 };
-      const st = z.S.card.state;
-      return union([room, st === "held" || st === "placed" || st === "aligned" ? rectOf(document.querySelector("#viewer")) : null]);
+      return union([room, cardOut() ? rectOf(document.querySelector("#viewer")) : null]);
     }
   };
-  const targetRect = (name) => (TARGETS[name] ? TARGETS[name]() : rectOf(document.querySelector(name)));
+  const cardOut = () => { const st = Z().S.card.state; return st === "held" || st === "placed" || st === "aligned"; };
+  // the card's slot (a little taller, so the "release to tuck away" label stays lit) and, while it is out, the Grid Card itself
+  TARGETS.storageAndCard = () => {
+    const h = rectOf(document.querySelector("#home"));
+    return [h && { x: h.x, y: h.y - 46, w: h.w, h: h.h + 46 }, cardOut() ? rectOf(document.querySelector("#viewer")) : null];
+  };
+  const targetRects = (name) => {                                // always a list: the first one is what the hint points at
+    const v = TARGETS[name] ? TARGETS[name]() : rectOf(document.querySelector(name));
+    return (Array.isArray(v) ? v : [v]).filter(Boolean);
+  };
 
   // ---------------------------------------------------------------- when a step starts, ends, and which phase it is in
   const idle = () => { const S = Z().S; return S.settled && !S.card.dragging; };
   const TRIGGERS = {
     overviewIdle: () => Z().S.mode === "overview" && idle(),
-    focusIdle: () => Z().S.mode === "focus" && idle()
+    focusIdle: () => Z().S.mode === "focus" && idle(),
+    focusSettled: () => Z().S.mode === "focus" && Z().S.settled          // (the card may still be in the visitor's hand)
   };
   const COMPLETIONS = {
     enteredFocus: () => Z().S.mode === "focus",
@@ -66,6 +73,7 @@
       const z = Z(), c = z.S.card, d = z.drawingRect();
       return !!d && c.state === "aligned" && c.slid > (d.sw / z.S.dpr) * (step.slideStripes || 10);
     },
+    cardStored: () => Z().S.mode === "focus" && Z().S.card.state === "home" && !Z().S.card.dragging,   // let go and tucked away in its slot
     backToOverview: () => Z().S.mode === "overview" && Z().S.settled,
     turnedOver: () => Z().S.mode === "overview" && Z().S.side === "back" && Z().S.settled,
     hoveredJourney: (step) => T.dwell >= (step.dwellMs || 1200)
@@ -86,18 +94,21 @@
   const mk = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
   const ARROW_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 C 20 16, 28 28, 24 42"/><path d="M13 31 L24 43 L35 31"/></svg>';
 
+  const NS = "http://www.w3.org/2000/svg";
   function build() {
     const root = mk("div"); root.id = "tut"; root.setAttribute("aria-hidden", "true");
     root.style.setProperty("--tut-dim", CFG.dim);
-    const hole = mk("div", "tut-hole", root);
-    const blocks = {};
-    ["top", "bottom", "left", "right", "all"].forEach((k) => { blocks[k] = mk("i", "tut-block" + (k === "all" ? " all" : ""), root); });
+    const dim = document.createElementNS(NS, "svg"), shade = document.createElementNS(NS, "path");   // the dimmed overlay, with a hole per highlight
+    dim.setAttribute("class", "tut-dim"); shade.setAttribute("fill-rule", "evenodd"); shade.setAttribute("fill", CFG.dim);
+    dim.appendChild(shade); root.appendChild(dim);
+    const glows = mk("div", "tut-glows", root), blocks = mk("div", "tut-blocks", root), all = mk("i", "tut-block all", root);
     const hint = mk("div", "tut-hint", root), inner = mk("div", "tut-inner", hint);
     const body = mk("div", "tut-body", inner), text = mk("p", "tut-text", body), extra = mk("div", "tut-extra", body);
     const arrow = mk("div", "tut-arrow", inner), arrowArt = mk("div", "tut-arrow-art", arrow);
     document.body.appendChild(root);
-    return { root, hole, blocks, hint, inner, body, text, extra, arrow, arrowArt };
+    return { root, dim, shade, glows, blocks, all, hint, inner, body, text, extra, arrow, arrowArt };
   }
+  const pool = (parent, cls, n) => { while (parent.children.length < n) mk("i", cls, parent); for (let k = 0; k < parent.children.length; k++) parent.children[k].style.display = k < n ? "" : "none"; return parent.children; };
 
   function fillHint(cfg) {
     const d = T.dom;
@@ -159,7 +170,7 @@
     T.cfg = cfg;
     if (!cfg) { hideHint(); T.waitSince = now; return; }
     T.waitSince = 0;
-    T.from = T.rect || { x: -innerWidth, y: -innerHeight, w: innerWidth * 3, h: innerHeight * 3 };   // the first spotlight closes in from "everything lit"
+    T.from = T.rects || [{ x: -innerWidth, y: -innerHeight, w: innerWidth * 3, h: innerHeight * 3 }];   // the first spotlight closes in from "everything lit"
     T.t0 = now; T.ms = REDUCE ? 1 : (cfg.transition && cfg.transition.spotlightMs) || 600;
     showHint(cfg);
   }
@@ -193,12 +204,13 @@
   }
 
   // ---------------------------------------------------------------- one frame
-  function placeHint(rect, cfg) {
+  function placeHint(rects, cfg) {
+    const rect = rects[0];
     const d = T.dom, pos = cfg.position || {}, gap = pos.gap == null ? 16 : pos.gap, margin = 14;
     const aw = T.hasArrow ? 56 : 0, ag = T.hasArrow ? 6 : 0, vw = innerWidth, vh = innerHeight;
     const size = (side) => (side === "above" || side === "below" ? { w: Math.max(T.tw, aw), h: T.th + ag + aw } : { w: T.tw + ag + aw, h: Math.max(T.th, aw) });
     // never cover the zine, the card's slot, the journey line or the buttons (unless that is the highlight itself)
-    const keep = [pageRect(), "#home", "#journey", "#turnBtn", "#stripBtn"].map((k) => (typeof k === "string" ? rectOf(document.querySelector(k)) : k));
+    const keep = [visiblePages(), "#home", "#journey", "#turnBtn", "#stripBtn"].map((k) => (typeof k === "string" ? rectOf(document.querySelector(k)) : k));
     const cand = (pos.prefer && pos.prefer.length ? pos.prefer : ["above", "below"]).concat(["above", "below", "left", "right"]).filter((s, i, a) => a.indexOf(s) === i).map((side, order) => {
       const s = size(side);
       let x, y;
@@ -212,8 +224,8 @@
       const cx = clamp(x, margin, Math.max(margin, vw - s.w - margin)), cy = clamp(y, margin, Math.max(margin, vh - s.h - margin));
       const box = { x: cx, y: cy, w: s.w, h: s.h };
       const ov = (a, b) => (b ? Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)) : 0);
-      let score = order * 40 + (Math.abs(cx - x) + Math.abs(cy - y)) * 60 + ov(box, rect) * 4;
-      keep.forEach((k) => { if (k && ov(k, rect) < 0.5 * Math.min(k.w * k.h, rect.w * rect.h)) score += ov(box, k); });
+      let score = order * 40 + (Math.abs(cx - x) + Math.abs(cy - y)) * 60 + rects.reduce((a, r) => a + ov(box, r), 0) * 4;
+      keep.forEach((k) => { if (k && !rects.some((r) => ov(k, r) >= 0.5 * Math.min(k.w * k.h, r.w * r.h))) score += ov(box, k); });
       return { side, box, score };
     });
     cand.sort((a, b) => a.score - b.score);
@@ -243,14 +255,11 @@
     const d = T.dom, cfg = T.cfg, vw = innerWidth, vh = innerHeight;
     let live = false;
     if (cfg) {
-      const t = targetRect(cfg.target);
-      if (t) {
-        const pad = cfg.pad == null ? 14 : cfg.pad;
-        T.goal = { x: t.x - pad, y: t.y - pad, w: t.w + 2 * pad, h: t.h + 2 * pad };
-      }
+      const list = targetRects(cfg.target), pad = cfg.pad == null ? 14 : cfg.pad;
+      if (list.length) T.goal = list.map((t) => ({ x: t.x - pad, y: t.y - pad, w: t.w + 2 * pad, h: t.h + 2 * pad }));
       if (T.goal) {
-        const k = ease(clamp((now - T.t0) / T.ms, 0, 1));
-        T.rect = { x: lerp(T.from.x, T.goal.x, k), y: lerp(T.from.y, T.goal.y, k), w: lerp(T.from.w, T.goal.w, k), h: lerp(T.from.h, T.goal.h, k) };
+        const k = ease(clamp((now - T.t0) / T.ms, 0, 1)), n = Math.max(T.from.length, T.goal.length), at = (a, i) => a[Math.min(i, a.length - 1)];
+        T.rects = Array.from({ length: n }, (_, i) => { const a = at(T.from, i), b = at(T.goal, i); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), w: lerp(a.w, b.w, k), h: lerp(a.h, b.h, k) }; });
         live = true;
       }
     }
@@ -259,17 +268,25 @@
     d.root.classList.toggle("shut", !live && !stuck);
     d.root.classList.toggle("free", !!stuck);
     if (!live) return;
-    const r = T.rect;
-    d.hole.style.transform = `translate(${r.x}px,${r.y}px)`;
-    d.hole.style.width = `${r.w}px`; d.hole.style.height = `${r.h}px`;
-    d.hole.style.borderRadius = `${Math.min(cfg.radius == null ? 16 : cfg.radius, r.w / 2, r.h / 2)}px`;
-    const x0 = clamp(r.x, 0, vw), y0 = clamp(r.y, 0, vh), x1 = clamp(r.x + r.w, 0, vw), y1 = clamp(r.y + r.h, 0, vh);
-    const setBox = (el, x, y, w, h) => { el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.width = `${Math.max(0, w)}px`; el.style.height = `${Math.max(0, h)}px`; };
-    setBox(d.blocks.top, 0, 0, vw, y0);
-    setBox(d.blocks.bottom, 0, y1, vw, vh - y1);
-    setBox(d.blocks.left, 0, y0, x0, y1 - y0);
-    setBox(d.blocks.right, x1, y0, vw - x1, y1 - y0);
-    if (T.hintReady) placeHint(r, cfg);
+    const rs = T.rects, rad = (r) => Math.min(cfg.radius == null ? 16 : cfg.radius, r.w / 2, r.h / 2);
+    // the dimmed overlay: the whole screen minus a rounded hole for each highlight
+    let path = `M-4 -4H${vw + 4}V${vh + 4}H-4Z`;   // a little beyond the screen, so no hairline shows at its edges
+    rs.forEach((r) => { const q = rad(r), x1 = r.x + r.w, y1 = r.y + r.h; path += `M${r.x + q} ${r.y}H${x1 - q}A${q} ${q} 0 0 1 ${x1} ${r.y + q}V${y1 - q}A${q} ${q} 0 0 1 ${x1 - q} ${y1}H${r.x + q}A${q} ${q} 0 0 1 ${r.x} ${y1 - q}V${r.y + q}A${q} ${q} 0 0 1 ${r.x + q} ${r.y}Z`; });
+    d.shade.setAttribute("d", path);
+    const gl = pool(d.glows, "tut-glow", rs.length);
+    rs.forEach((r, i) => { const g = gl[i]; g.style.transform = `translate(${r.x}px,${r.y}px)`; g.style.width = `${r.w}px`; g.style.height = `${r.h}px`; g.style.borderRadius = `${rad(r)}px`; });
+    // blockers: every cell of the screen that is not inside a highlight swallows clicks, so the highlights stay usable
+    const xs = [0, vw], ys = [0, vh];
+    rs.forEach((r) => { xs.push(clamp(r.x, 0, vw), clamp(r.x + r.w, 0, vw)); ys.push(clamp(r.y, 0, vh), clamp(r.y + r.h, 0, vh)); });
+    const ux = [...new Set(xs)].sort((a, b) => a - b), uy = [...new Set(ys)].sort((a, b) => a - b), cells = [];
+    for (let a = 0; a < ux.length - 1; a++) for (let b = 0; b < uy.length - 1; b++) {
+      const cx = (ux[a] + ux[a + 1]) / 2, cy = (uy[b] + uy[b + 1]) / 2;
+      if (ux[a + 1] - ux[a] < 0.5 || uy[b + 1] - uy[b] < 0.5) continue;
+      if (!rs.some((r) => cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h)) cells.push([ux[a], uy[b], ux[a + 1] - ux[a], uy[b + 1] - uy[b]]);
+    }
+    const bl = pool(d.blocks, "tut-block", cells.length);
+    cells.forEach((c, i) => { const e = bl[i].style; e.left = `${c[0]}px`; e.top = `${c[1]}px`; e.width = `${c[2]}px`; e.height = `${c[3]}px`; });
+    if (T.hintReady) placeHint(rs, cfg);
   }
 
   // ---------------------------------------------------------------- keeping the order: keys and wheel
@@ -285,10 +302,11 @@
 
   // ---------------------------------------------------------------- start / finish
   function start(force) {
-    if (T || (!force && done())) return;
+    if (T || (!force && ran)) return;
     const z = Z();
     if (!z) return;
-    T = { i: 0, stage: "pending", phase: null, cfg: null, rect: null, goal: null, from: null, t0: 0, ms: 600, hintTok: 0, hintReady: false,
+    ran = true;
+    T = { i: 0, stage: "pending", phase: null, cfg: null, rects: null, goal: null, from: null, t0: 0, ms: 600, hintTok: 0, hintReady: false,
           holdUntil: 0, waitSince: performance.now(), dwell: 0, pointer: null, side: null, last: 0, hasArrow: false, rotateArrow: true, tw: 0, th: 0, dom: build() };
     z.S.tutorialActive = true;                                   // silences the zine's own hints
     addEventListener("keydown", onKey, true);
@@ -299,7 +317,6 @@
   function finish() {
     if (!T) return;
     const t = T;
-    markDone();
     cancelAnimationFrame(t.raf);
     hideHint();
     t.dom.root.classList.remove("dim", "shut");
@@ -314,9 +331,8 @@
 
   document.addEventListener("zine:unfolded", () => start(false));
   window.ZineTutorial = {
-    start: () => start(true),                                     // run it now, even if it was finished before
-    reset: () => { forget(); console.info("Tutorial reset: it will show the next time the zine is unfolded (reload the page)."); },
+    start: () => start(true),                                     // run it right now
     skip: finish,
-    isDone: done
+    reset: () => { ran = false; }                                 // let it start again at the next unfold
   };
 })();

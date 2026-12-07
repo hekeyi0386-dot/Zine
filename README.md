@@ -70,7 +70,8 @@ assets/fonts          界面字体 Bricolage Grotesque（OFL 开源授权）
 
 ## 新手引导（Tutorial）
 
-第一次展开 Zine 后自动启动，共 5 步：Step Inside → Grid Card → View Full Zine → Turn Over → Your Journey。
+每次打开或刷新网站、第一次展开 Zine 后自动启动（不再记录"已完成"，同一次访问里只会出现一遍），共 6 步：
+Step Inside → Grid Card（取出并滑动）→ Put Away（收回右下角）→ View Full Zine → Turn Over → Your Journey。
 它是独立模块，只读取网站状态，不改动原有交互。
 
 | 文件 | 作用 |
@@ -81,8 +82,10 @@ assets/fonts          界面字体 Bricolage Grotesque（OFL 开源授权）
 
 **换成手绘素材：** 把 PNG/SVG 放进 `assets/ui/tutorial/`，在 `tutorial.config.js` 里把对应步骤的 `art`（提示图）或 `arrow`（箭头，请画成朝下，程序会自动旋转）写成路径即可；`null` 表示继续用临时文字/箭头。
 
-**重置、测试：**
-- 网址后面加 `?tutorial=reset`（例如 `http://myzine.hekeyi.com/?tutorial=reset`），会清除"已完成"记录并重新出现引导。
-- 或在浏览器控制台运行 `ZineTutorial.reset()`（之后刷新）；`ZineTutorial.start()` 立即运行；`ZineTutorial.skip()` 跳过。
-- `Shift + Esc` 也可以跳过。
-- 完成记录存在 localStorage 的 `zine.tutorial.v1`。
+**测试：** 刷新页面就会重新开始。`Shift + Esc` 跳过；控制台运行 `ZineTutorial.start()` 立即开始。
+
+## 字体、标题和图标
+
+- 网站文字统一使用 Gochi Hand（`assets/fonts/GochiHand-Regular.ttf`，随网站一起发布），另外用 Google Fonts 引入 Nerko One 作为备用字体。字体在 `css/style.css` 顶部的 `--ui` 里设置。
+- 浏览器标签页标题是 `My Design Mind`（`index.html` 里的 `<title>`）。
+- 标签页图标 `assets/favicon.png` 是由根目录的 `icon.png` 裁掉多余透明边后生成的（原图保留）。换图标时：替换 `icon.png`，再重新生成 `assets/favicon.png` 和 `assets/apple-touch-icon.png`。
