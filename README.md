@@ -89,3 +89,11 @@ Step Inside → Grid Card（取出并滑动）→ Put Away（收回右下角）�
 - 网站文字统一使用 Gochi Hand（`assets/fonts/GochiHand-Regular.ttf`，随网站一起发布），另外用 Google Fonts 引入 Nerko One 作为备用字体。字体在 `css/style.css` 顶部的 `--ui` 里设置。
 - 浏览器标签页标题是 `My Design Mind`（`index.html` 里的 `<title>`）。
 - 标签页图标 `assets/favicon.png` 是由根目录的 `icon.png` 裁掉多余透明边后生成的（原图保留）。换图标时：替换 `icon.png`，再重新生成 `assets/favicon.png` 和 `assets/apple-touch-icon.png`。
+
+## 中文版 / 语言切换
+
+- 左下角有一个语言按钮（英文界面显示"中文"，中文界面显示"EN"），点一下立即切换，包括正在进行的 Tutorial。选择会记在浏览器里；第一次访问时按浏览器语言自动选择。
+- 所有中文文字都在 `js/i18n.js`（网站文字、提示、Tutorial 的每一句、页面问题），想改哪句直接改这个文件。英文原文仍在 `js/config.js` 和 `js/tutorial.config.js`。
+- 中文使用 Google Fonts 的 ZCOOL KuaiLe（手写感），加载失败时退回系统中文字体；Gochi Hand 没有中文字符，英文和数字仍然是 Gochi Hand。
+- 你的手绘文字/箭头图是英文的：中文界面会改用文字提示。如果也画了中文版，可以在 Tutorial 某一步里加 `artZh: "assets/ui/tutorial/xxx-zh.png"`。
+- 浏览器标签页标题保持 `My Design Mind`。

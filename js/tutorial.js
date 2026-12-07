@@ -111,20 +111,26 @@
   }
   const pool = (parent, cls, n) => { while (parent.children.length < n) mk("i", cls, parent); for (let k = 0; k < parent.children.length; k++) parent.children[k].style.display = k < n ? "" : "none"; return parent.children; };
 
+  // the words of a phase in the current language (English = the config, Chinese = js/i18n.js); drawn art is English, so Chinese shows text unless there is an `artZh`
+  function words(cfg) {
+    const z = Z().C.lang === "zh" && window.ZINE_I18N && window.ZINE_I18N.zh.tutorial[cfg.key];
+    if (!z) return { hint: cfg.hint, art: cfg.art, legend: (cfg.legend || []).map((l) => l.text), note: cfg.note };
+    return { hint: z.hint || cfg.hint, art: cfg.artZh || null, legend: z.legend || (cfg.legend || []).map((l) => l.text), note: z.note || cfg.note };
+  }
   function fillHint(cfg) {
-    const d = T.dom;
+    const d = T.dom, w = words(cfg);
     d.text.replaceChildren();
-    if (cfg.art) { const i = new Image(); i.src = cfg.art; i.alt = cfg.hint; i.className = "tut-art"; d.text.appendChild(i); }
-    else d.text.textContent = cfg.hint;
+    if (w.art) { const i = new Image(); i.src = w.art; i.alt = w.hint; i.className = "tut-art"; d.text.appendChild(i); }
+    else d.text.textContent = w.hint;
     d.extra.replaceChildren();
-    (cfg.legend || []).forEach((l) => {
+    (cfg.legend || []).forEach((l, i) => {
       const p = mk("p", "", d.extra), dot = mk("span", "tut-dot", p); dot.dataset.c = l.dot;
-      p.append(l.text);
+      p.append(w.legend[i] || l.text);
     });
-    if (cfg.note) mk("p", "tut-note", d.extra).textContent = cfg.note;
+    if (w.note) mk("p", "tut-note", d.extra).textContent = w.note;
     d.extra.style.display = d.extra.childNodes.length ? "" : "none";
     d.inner.dataset.size = cfg.size || "md";
-    d.hint.style.setProperty("--tut-max", (cfg.maxWidth || 400) + "px");
+    d.hint.style.setProperty("--tut-max", (cfg.maxWidth || 400) * (Z().C.lang === "zh" ? 1.5 : 1) + "px");   // Chinese has no spaces to break at: give it room
     T.hasArrow = cfg.arrow !== false;
     d.arrow.style.display = T.hasArrow ? "" : "none";
     d.arrowArt.replaceChildren();
@@ -162,7 +168,7 @@
   // ---------------------------------------------------------------- steps and phases
   const phaseCfg = (step, name) => {
     if (!name || name === "wait") return null;
-    return Object.assign({}, step, name === "main" ? {} : step[name]);
+    return Object.assign({}, step, name === "main" ? {} : step[name], { key: name === "main" ? step.id : `${step.id}.${name}` });
   };
   function setPhase(name, now) {
     const step = CFG.steps[T.i];
@@ -214,7 +220,7 @@
     const aw = T.hasArrow ? (innerWidth <= 640 ? 40 : 56) : 0, ag = T.hasArrow ? 6 : 0, vw = innerWidth, vh = innerHeight;
     const size = (side) => (side === "above" || side === "below" ? { w: Math.max(T.tw, aw), h: T.th + ag + aw } : { w: T.tw + ag + aw, h: Math.max(T.th, aw) });
     // never cover the zine, the card's slot, the journey line or the buttons (unless that is the highlight itself)
-    const keep = [visiblePages(), "#home", "#journey", "#turnBtn", "#stripBtn"].map((k) => (typeof k === "string" ? rectOf(document.querySelector(k)) : k));
+    const keep = [visiblePages(), "#home", "#journey", "#turnBtn", "#stripBtn", "#lang"].map((k) => (typeof k === "string" ? rectOf(document.querySelector(k)) : k));
     const cand = (pos.prefer && pos.prefer.length ? pos.prefer : ["above", "below"]).concat(["above", "below", "left", "right"]).filter((s, i, a) => a.indexOf(s) === i).map((side, order) => {
       const s = size(side);
       let x, y;
@@ -341,6 +347,8 @@
   }
 
   document.addEventListener("zine:unfolded", () => start(false));
+  if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (T && T.cfg && T.hintReady) fillHint(T.cfg); });   // a late-loading font changes the width of the words
+  document.addEventListener("zine:lang", () => { if (T && T.cfg && T.hintReady) fillHint(T.cfg); });   // switching language mid-tutorial re-words the hint in place
   window.ZineTutorial = {
     start: () => start(true),                                     // run it right now
     skip: finish,

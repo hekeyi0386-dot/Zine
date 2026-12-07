@@ -15,7 +15,7 @@
   --ground-hi: #f7fafc;
   --ground-lo: #e3ebf1;
   --hair: rgba(0, 0, 0, .16);
-  --ui: "Gochi Hand", "Nerko One", "Comic Sans MS", cursive;
+  --ui: "Gochi Hand", "Nerko One", "ZCOOL KuaiLe", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Comic Sans MS", cursive;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground-lo); }
@@ -145,6 +145,12 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
 #loader i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .2s; }
 #app:not([data-mode="loading"]) #loader { display: none; }
 
+/* ---------------------------------------------------------------- language button (outside #app, so the tutorial overlay never covers it) */
+#lang { position: fixed; left: 28px; bottom: 24px; z-index: 1100; display: none; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 560; transition: background .15s; touch-action: manipulation; }
+#lang:hover { background: rgba(255, 255, 255, .7); }
+#lang svg { width: 18px; height: 18px; }
+body.ready #lang { display: flex; }
+
 /* ---------------------------------------------------------------- phones */
 @media (pointer: coarse) {
   #marks button { left: -17px; top: -17px; width: 34px; height: 34px; }      /* a finger-sized target around each dot */
@@ -155,6 +161,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
   #actions { left: 6px; right: auto; top: 56px; }
   #actions button { padding: 8px 10px; }
   #home { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #lang { left: 6px; bottom: calc(84px + env(safe-area-inset-bottom)); }
   #journey { bottom: calc(18px + env(safe-area-inset-bottom)); }
   .chev { width: 44px; height: 44px; margin-top: -22px; }
   #prev { left: 2px; }
@@ -166,6 +173,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
   #brand .by { display: none; }
   #actions { right: 14px; top: 4px; }
   #home { right: 14px; bottom: 10px; }
+  #lang { left: 10px; bottom: 6px; }
   #journey { bottom: 8px; }
   .chev { width: 44px; height: 44px; margin-top: -22px; }
   #prev { left: 8px; }

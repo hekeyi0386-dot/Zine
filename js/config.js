@@ -162,6 +162,7 @@ window.ZINE = {
   }
 ],
 
+  lang: "en",                       // "en" | "zh" (set at start from the visitor's choice / browser language, see js/i18n.js)
   scan: {
     stripeFraction: 1.25 / 122,     // stripe width / drawing width: identical to the printed zine and the printed card
     cardMarginStripes: 4,           // the Grid Card is 4 stripes wider than a drawing on each side = room to slide

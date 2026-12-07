@@ -18,6 +18,13 @@
   const easeOut = (k) => 1 - Math.pow(1 - k, 3);
   const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // ---------------------------------------------------------------- language (English is the base; js/i18n.js holds the Chinese)
+  const I18N = window.ZINE_I18N || {};
+  const BASE = { words: { ...C.words }, hints: { ...C.hints } };
+  const UI_EN = { aligned: "Aligned", pages: (n) => `${n} pages`, page: (i, q) => `Page ${i}: ${q}`, pageAlt: (i) => `Page ${i}`, prev: "Previous page", next: "Next page", zine: "The Zine", langButton: "\u4e2d\u6587", langLabel: "Switch to Chinese" };
+  let UI = UI_EN;
+  const qOf = (i) => (C.lang === "zh" && I18N.zh && I18N.zh.questions[i]) || C.pages[i].question;
+
   const S = {
     mode: "loading", side: "front", focus: -1, hover: -1, visited: new Set(), shown: {},
     cam: { phi: C.fold.closed, a1: 1, u: 0.5, s: 0.3, tilt: C.fold.tiltIntro, flip: 0, cy: 0.46 },
@@ -111,7 +118,7 @@
         const f = document.createElement("div");
         f.className = `face ${side}`;
         f.dataset.index = i; f.dataset.side = side;
-        const im = new Image(); im.src = p[side]; im.alt = side === "back" ? p.question : `Page ${i + 1}`; im.draggable = false;
+        const im = new Image(); im.src = p[side]; im.alt = side === "back" ? qOf(i) : UI.pageAlt(i + 1); im.draggable = false;
         const sh = document.createElement("i"); sh.className = "shade";
         const ring = document.createElement("i"); ring.className = "ring";
         f.append(im, sh, ring);
@@ -132,7 +139,7 @@
       li.style.left = `${pt.x}px`; li.style.top = `${pt.y}px`;
       const b = document.createElement("button");
       b.type = "button";
-      b.setAttribute("aria-label", `Page ${i + 1}: ${p.question}`);
+      b.setAttribute("aria-label", UI.page(i + 1, qOf(i)));
       b.innerHTML = `<i></i>`;
       b.addEventListener("click", (e) => { if (e.detail > 0) b.blur(); focusPage(i); });
       li.append(b);
@@ -140,8 +147,9 @@
     });
   }
   function applyWords() {
-    const w = C.words, a = C.art;
-    const put = (el, text, src) => { el.textContent = text; if (src) { const i = new Image(); i.src = src; i.alt = text; i.className = "art"; el.replaceChildren(i); } };
+    const w = C.words, zh = C.lang === "zh";
+    const a = zh ? { ...C.art, wordmark: null, unfold: null, turnOver: null, wholeStrip: null, alignedChip: null, hints: {} } : C.art;   // the drawn words are English
+    const put = (el, text, src) => { if (!el) return; el.textContent = text; if (src) { const i = new Image(); i.src = src; i.alt = text; i.className = "art"; el.replaceChildren(i); } };
     put($("#brand .mark"), w.wordmark, a.wordmark);
     $("#brand .by").textContent = w.byline;
     put(cueEl, w.unfold, a.unfold);
@@ -153,6 +161,7 @@
     if (a.chevronRight) nextBtn.innerHTML = `<img class="art" src="${a.chevronRight}" alt="">`;
     if (a.viewerFilm) film.style.background = `url("${a.viewerFilm}") center / 100% 100% no-repeat`;
     if (a.viewerTab) tab.innerHTML = `<img src="${a.viewerTab}" alt="" style="width:100%;height:100%;object-fit:contain">`;
+    chip.textContent = UI.aligned;
     if (a.alignedChip) chip.innerHTML = `<img class="art" src="${a.alignedChip}" alt="Aligned">`;
     if (a.cursor) document.body.style.cursor = `url("${a.cursor}") 4 4, auto`;
     $("#home .label").textContent = w.gridCard;
@@ -563,7 +572,7 @@
   function updateJourney() {
     const here = S.mode === "focus" ? S.focus : -1;
     [...marksEl.children].forEach((li, i) => { li.classList.toggle("visited", S.visited.has(i)); li.classList.toggle("here", i === here); });
-    countEl.textContent = S.mode === "focus" ? `${S.focus + 1} / ${N}` : `${N} pages`;
+    countEl.textContent = S.mode === "focus" ? `${S.focus + 1} / ${N}` : UI.pages(N);
     prevBtn.disabled = S.focus <= 0; nextBtn.disabled = S.focus >= N - 1;
   }
   function say(key, opts = {}) {
@@ -679,18 +688,48 @@
     });
   }
 
+  // ---------------------------------------------------------------- language switch
+  function setLang(code, quiet) {
+    C.lang = code === "zh" && I18N.zh ? "zh" : "en";
+    const t = C.lang === "zh" ? I18N.zh : null;
+    Object.assign(C.words, BASE.words, t ? t.words : {});
+    Object.assign(C.hints, BASE.hints, t ? t.hints : {});
+    UI = t ? t.ui : UI_EN;
+    document.documentElement.lang = t ? "zh-CN" : "en";
+    if (!quiet) { try { localStorage.setItem("zine.lang", C.lang); } catch (e) {} }   // only a choice the visitor made is remembered
+    applyWords();
+    $("#viewport").setAttribute("aria-label", UI.zine);
+    prevBtn.setAttribute("aria-label", UI.prev); nextBtn.setAttribute("aria-label", UI.next);
+    [...marksEl.querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-label", UI.page(i + 1, qOf(i))));
+    S.faces.forEach((f, i) => { f.back.querySelector("img").alt = qOf(i); f.front.querySelector("img").alt = UI.pageAlt(i + 1); });
+    const lb = $("#lang");
+    lb.querySelector("span").textContent = UI.langButton; lb.setAttribute("aria-label", UI.langLabel);
+    if (S.hintKey) hideHint();
+    updateJourney();
+    if (!quiet) document.dispatchEvent(new CustomEvent("zine:lang"));      // the tutorial re-words its current hint
+  }
+  function initLang() {
+    let saved = null;
+    try { saved = localStorage.getItem("zine.lang"); } catch (e) {}
+    C.lang = saved || (/^zh/i.test(navigator.language || "") ? "zh" : "en");
+    $("#lang").addEventListener("click", () => setLang(C.lang === "zh" ? "en" : "zh"));
+  }
+
   // ---------------------------------------------------------------- start
   async function init() {
     S.dpr = window.devicePixelRatio || 1;
     ink.width = Math.round(innerWidth * S.dpr); ink.height = Math.round(innerHeight * S.dpr);
     layoutUI();
+    initLang();
     applyWords();
     buildStrip();
     buildJourney();
+    setLang(C.lang, true);
     await preload();
     bind();
     intro();
+    document.body.classList.add("ready");
   }
-  window.__zine = { S, C, hasDrawing, focusPage, toOverview, turnOver, drawingRect, alignTarget: () => { const d = drawingRect(); return d ? alignTarget(d, S.card) : null; }, dims: () => dims(S.card.ref), sendHome };
+  window.__zine = { S, C, hasDrawing, setLang, focusPage, toOverview, turnOver, drawingRect, alignTarget: () => { const d = drawingRect(); return d ? alignTarget(d, S.card) : null; }, dims: () => dims(S.card.ref), sendHome };
   init();
 })();
