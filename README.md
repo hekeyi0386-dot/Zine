@@ -13,7 +13,7 @@
   - 回到整体视图：点空白处、"View Full Zine"，或按 Esc。
 - **翻面：** "Turn over"、F 键或空格键。整条纸带上下翻过来，问题就在对应图片背后，位置保持不变。
 - **旅程线：** 底部 8 个点代表 8 页。没看过的是黑点，看过的是白点，当前页是黄色，点一下直接跳过去。
-- **光栅卡（Viewer）：** 右下角那片透明胶片。
+- **Grid Card（光栅卡）：** 右下角那片透明胶片。
   - 拖到图上，靠近时出现对齐线，卡被轻轻吸过去，对上时锁住并出现 "Aligned"。
   - 锁住后只固定上下位置，左右可以随意滑，滑出图的边缘也没关系，不会被拉回去。卡下方的刻度跟着卡走，黄点落在刻度上时就是一帧干净的画面。
   - 上下拉开就脱离。
@@ -50,7 +50,7 @@ assets/fonts          界面字体 Bricolage Grotesque（OFL 开源授权）
 | viewerTab | 光栅卡右侧的拉手 |
 | alignedChip | 对齐成功时出现的标签 |
 | cursor | 鼠标指针（建议 32 × 32 px） |
-| hints 里的每一项 | 对应的提示语：pickPage、takeViewer、level、slide、lift、nothing、question、carry、tuck（收纳提示） |
+| hints 里的每一项 | 对应的提示语：level、slide、lift、nothing、question、carry、tuck（收纳提示） |
 
 界面上的文字（标题、署名、按钮名、提示语）也都在 `js/config.js` 的 `words` 和 `hints` 里，可以直接改。
 
@@ -66,3 +66,23 @@ assets/fonts          界面字体 Bricolage Grotesque（OFL 开源授权）
 - 所有导航、翻面、光栅卡的吸附、滑动、脱离和回位都按预期工作，控制台没有报错。
 - 对齐和滑动后截屏，与 frame 1 / frame 2 逐像素比对：对的那一帧误差 0.0–0.2%，另一帧 99–100%。
 - 动画进行中快速连按方向键和翻面，最终状态正确，页面停在正中间。
+
+
+## 新手引导（Tutorial）
+
+第一次展开 Zine 后自动启动，共 5 步：Step Inside → Grid Card → View Full Zine → Turn Over → Your Journey。
+它是独立模块，只读取网站状态，不改动原有交互。
+
+| 文件 | 作用 |
+|---|---|
+| `js/tutorial.config.js` | **每一步的内容**：提示文字 `hint`、手绘提示图 `art`、箭头图 `arrow`、高亮目标 `target`、提示位置 `position`、触发条件 `trigger`、完成条件 `completion`、过渡动画 `transition`。替换手绘素材只改这里。 |
+| `js/tutorial.js` | 逻辑（遮罩、聚光灯、提示位置计算、条件判断），一般不用改。 |
+| `css/tutorial.css` | 遮罩和提示文字的样式。 |
+
+**换成手绘素材：** 把 PNG/SVG 放进 `assets/ui/tutorial/`，在 `tutorial.config.js` 里把对应步骤的 `art`（提示图）或 `arrow`（箭头，请画成朝下，程序会自动旋转）写成路径即可；`null` 表示继续用临时文字/箭头。
+
+**重置、测试：**
+- 网址后面加 `?tutorial=reset`（例如 `http://myzine.hekeyi.com/?tutorial=reset`），会清除"已完成"记录并重新出现引导。
+- 或在浏览器控制台运行 `ZineTutorial.reset()`（之后刷新）；`ZineTutorial.start()` 立即运行；`ZineTutorial.skip()` 跳过。
+- `Shift + Esc` 也可以跳过。
+- 完成记录存在 localStorage 的 `zine.tutorial.v1`。

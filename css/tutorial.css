@@ -1,0 +1,47 @@
+/* Design... I guess?  -  onboarding tutorial (dimmed overlay, spotlight, hints). Built by js/tutorial.js. */
+#tut { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; transition: opacity .55s ease; }
+#tut.out { opacity: 0; }
+
+/* the spotlight: a see-through rectangle whose huge shadow dims everything around it */
+#tut .tut-hole {
+  position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+  box-shadow: 0 0 0 100vmax var(--tut-dim, rgba(18, 30, 44, .5)), 0 0 34px 2px rgba(255, 255, 255, .28);
+}
+#tut.dim .tut-hole { opacity: 1; }
+
+/* four blockers around the spotlight stop clicks everywhere except inside it */
+#tut .tut-block { position: absolute; pointer-events: auto; background: transparent; }
+#tut .tut-block.all { inset: 0; display: none; }
+#tut.shut .tut-block.all { display: block; }
+#tut.free .tut-block { pointer-events: none; }
+
+/* the hint: plain words, no box */
+#tut .tut-hint { position: absolute; left: 0; top: 0; width: max-content; pointer-events: none; will-change: transform; }
+#tut .tut-inner { display: flex; align-items: center; gap: 6px; opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
+#tut .tut-inner.in { opacity: 1; transform: none; }
+#tut .tut-inner[data-side="above"] { flex-direction: column; }
+#tut .tut-inner[data-side="below"] { flex-direction: column-reverse; }
+#tut .tut-inner[data-side="left"] { flex-direction: row; }
+#tut .tut-inner[data-side="right"] { flex-direction: row-reverse; }
+
+#tut .tut-body { max-width: min(var(--tut-max, 400px), 86vw); color: #fff; text-shadow: 0 1px 14px rgba(8, 18, 30, .45); }
+#tut .tut-inner[data-side="above"] .tut-body, #tut .tut-inner[data-side="below"] .tut-body { text-align: center; }
+#tut .tut-inner[data-side="left"] .tut-body { text-align: right; }
+#tut .tut-inner[data-side="right"] .tut-body { text-align: left; }
+#tut .tut-text { margin: 0; font-family: var(--ui); font-size: clamp(22px, 2.1vw, 30px); font-weight: 600; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
+#tut .tut-inner[data-size="large"] .tut-text { font-size: clamp(26px, 2.6vw, 38px); }
+#tut .tut-art { display: block; max-width: 100%; max-height: 160px; width: auto; margin: 0 auto; }
+#tut .tut-extra { margin-top: 12px; font-size: clamp(14px, 1.2vw, 17px); font-weight: 500; line-height: 1.5; opacity: .92; }
+#tut .tut-extra p { margin: 0; }
+#tut .tut-extra .tut-note { margin-top: 6px; }
+#tut .tut-dot { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; vertical-align: -1px; }
+#tut .tut-dot[data-c="white"] { background: #fff; }
+#tut .tut-dot[data-c="black"] { background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .55); }
+#tut .tut-dot[data-c="yellow"] { background: var(--lemon, #fffc6d); }
+
+/* the arrow: drawn pointing down, turned towards the highlight by the script */
+#tut .tut-arrow { flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
+#tut .tut-arrow-art { width: 100%; height: 100%; display: grid; place-items: center; animation: tut-nod 1.3s ease-in-out infinite; }
+#tut .tut-arrow-art img, #tut .tut-arrow-art svg { display: block; max-width: 100%; max-height: 100%; }
+#tut .tut-arrow-art svg { width: 46px; height: 46px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 8px rgba(8, 18, 30, .4)); }
+@keyframes tut-nod { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(5px); } }

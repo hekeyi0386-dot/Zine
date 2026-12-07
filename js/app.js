@@ -134,9 +134,8 @@
       b.type = "button";
       b.setAttribute("aria-label", `Page ${i + 1}: ${p.question}`);
       b.innerHTML = `<i></i>`;
-      const tip = document.createElement("span"); tip.className = "tip"; tip.textContent = `${i + 1} / ${N}`;
       b.addEventListener("click", (e) => { if (e.detail > 0) b.blur(); focusPage(i); });
-      li.append(b, tip);
+      li.append(b);
       marksEl.appendChild(li);
     });
   }
@@ -156,7 +155,7 @@
     if (a.viewerTab) tab.innerHTML = `<img src="${a.viewerTab}" alt="" style="width:100%;height:100%;object-fit:contain">`;
     if (a.alignedChip) chip.innerHTML = `<img class="art" src="${a.alignedChip}" alt="Aligned">`;
     if (a.cursor) document.body.style.cursor = `url("${a.cursor}") 4 4, auto`;
-    $("#home .label").textContent = w.viewer;
+    $("#home .label").textContent = w.gridCard;
     tuckEl.textContent = C.hints.tuck;
     if (a.hints && a.hints.tuck) { const i = new Image(); i.src = a.hints.tuck; i.alt = C.hints.tuck; i.className = "art"; tuckEl.replaceChildren(i); }
   }
@@ -180,7 +179,7 @@
     setMode("opening");
     go(target("overview"), 1900, easeInOut, () => {
       setMode("overview");
-      say("pickPage", { ms: 6000 });
+      document.dispatchEvent(new CustomEvent("zine:unfolded"));   // the tutorial (js/tutorial.js) starts from here
     });
   }
   function focusPage(i, ms) {
@@ -192,7 +191,6 @@
     const near = from === "focus" && Math.abs(prevFocus - i) === 1;
     go(target("focus", i), ms || (near ? 650 : 850), easeInOut, () => {
       reattachCard();
-      focusHints();
     });
     if (S.card.state === "aligned") reattachCard();
     frame();
@@ -210,7 +208,7 @@
     if (S.card.state !== "home" && S.card.state !== "held") sendHome();
     hideHint();
     go(target(S.mode), 950, easeInOut, () => {
-      if (S.mode === "focus") { if (S.side === "back") say("question", { once: true, ms: 4200 }); else focusHints(); }
+      if (S.mode === "focus" && S.side === "back") say("question", { once: true, ms: 4200 });
     });
   }
   function step(d) {
@@ -271,7 +269,6 @@
     c.px = e.clientX; c.py = e.clientY; c.lastX = e.clientX; c.vx = 0;
     viewer.classList.add("held");
     viewer.setPointerCapture(e.pointerId);
-    hideHint("takeViewer");
     tickCard();
     frame();
   }
@@ -559,6 +556,7 @@
     prevBtn.disabled = S.focus <= 0; nextBtn.disabled = S.focus >= N - 1;
   }
   function say(key, opts = {}) {
+    if (S.tutorialActive) return;                      // the tutorial speaks alone
     if (opts.once && S.shown[key]) return;
     S.shown[key] = true;
     const text = C.hints[key];
@@ -575,10 +573,6 @@
     if (key && S.hintKey !== key) return;
     hintEl.classList.remove("on");
     S.hintKey = null;
-  }
-  function focusHints() {
-    if (S.mode !== "focus") return;
-    if (hasDrawing() && S.card.state === "home") say("takeViewer", { ms: 5200 });
   }
   function setHover(i) {
     if (S.hover === i) return;
@@ -680,6 +674,6 @@
     bind();
     intro();
   }
-  window.__zine = { S, C, focusPage, toOverview, turnOver, drawingRect, alignTarget: () => { const d = drawingRect(); return d ? alignTarget(d, S.card) : null; }, dims: () => dims(S.card.ref), sendHome };
+  window.__zine = { S, C, hasDrawing, focusPage, toOverview, turnOver, drawingRect, alignTarget: () => { const d = drawingRect(); return d ? alignTarget(d, S.card) : null; }, dims: () => dims(S.card.ref), sendHome };
   init();
 })();

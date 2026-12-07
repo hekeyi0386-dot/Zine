@@ -50,7 +50,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
 
 #ink { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-/* ---------------------------------------------------------------- the viewer (acetate barrier card) */
+/* ---------------------------------------------------------------- the Grid Card (acetate barrier card) */
 #viewer { position: fixed; left: 0; top: 0; display: none; transform-origin: 0 0; touch-action: none; cursor: grab; }
 #app:not([data-mode="intro"]):not([data-mode="loading"]):not([data-mode="opening"]) #viewer { display: block; }
 #viewer.held { cursor: grabbing; }
@@ -119,12 +119,10 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; strok
 #marks { position: absolute; left: 0; top: 0; margin: 0; padding: 0; list-style: none; }
 #marks li { position: absolute; }
 #marks button { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
-#marks button i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: transform .2s, background .2s; }
-#marks li.visited button i { background: var(--paper); }
-#marks li.here button i { background: var(--lemon); box-shadow: 0 0 0 1.5px var(--ink); transform: scale(1.45); }
+#marks button i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform .2s, background .2s; }   /* not explored yet: white */
+#marks li.visited button i { background: var(--ink); }                                                                             /* explored: black */
+#marks li.here button i { background: var(--lemon); transform: scale(1.45); }                                                       /* current page: yellow */
 #marks button:hover i { transform: scale(1.3); }
-#marks .tip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: var(--graphite); opacity: 0; transition: opacity .15s; pointer-events: none; }
-#marks li:hover .tip { opacity: 1; }
 #count { position: absolute; left: 0; right: 0; top: 36px; margin: 0; text-align: center; font-size: 12px; color: var(--graphite); font-variant-numeric: tabular-nums; }
 
 #cue { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); margin: 0; font-size: 15px; color: var(--graphite); display: none; }

@@ -164,7 +164,7 @@ window.ZINE = {
 
   scan: {
     stripeFraction: 1.25 / 122,     // stripe width / drawing width: identical to the printed zine and the printed card
-    cardMarginStripes: 4,           // the viewer is 4 stripes wider than a drawing on each side = room to slide
+    cardMarginStripes: 4,           // the Grid Card is 4 stripes wider than a drawing on each side = room to slide
     cardMarginY: 0.035
   },
   snap: { approachPx: 84, lockPx: 13, releasePx: 64, minOverlap: 0.5, hoverFocusMs: 380 },
@@ -176,11 +176,9 @@ window.ZINE = {
     unfold: "Click the zine to unfold it",
     turnOver: "Turn over",
     wholeStrip: "View Full Zine",
-    viewer: "Viewer"
+    gridCard: "Grid Card"
   },
   hints: {
-    pickPage: "Click any page to step inside.",
-    takeViewer: "Drag the viewer onto the drawing.",
     level: "Bring it level with the drawing.",
     slide: "Slide it sideways.",
     lift: "Lift it up or down to take it off.",
@@ -193,6 +191,6 @@ window.ZINE = {
   art: {
     wordmark: null, unfold: null, turnOver: null, wholeStrip: null, chevronLeft: null, chevronRight: null,
     viewerFilm: null, viewerTab: null, alignedChip: null, journeyMark: null, cursor: null,
-    hints: { pickPage: null, takeViewer: null, level: null, slide: null, lift: null, nothing: null, question: null, carry: null, tuck: null }
+    hints: { level: null, slide: null, lift: null, nothing: null, question: null, carry: null, tuck: null }
   }
 };
