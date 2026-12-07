@@ -711,7 +711,7 @@
   function initLang() {
     let saved = null;
     try { saved = localStorage.getItem("zine.lang"); } catch (e) {}
-    C.lang = saved || (/^zh/i.test(navigator.language || "") ? "zh" : "en");
+    C.lang = saved === "zh" ? "zh" : "en";                       // English unless the visitor chose Chinese
     $("#lang").addEventListener("click", () => setLang(C.lang === "zh" ? "en" : "zh"));
   }
 
