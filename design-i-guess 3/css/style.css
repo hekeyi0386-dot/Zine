@@ -1,0 +1,150 @@
+/* Design... I guess?  -  stage, type and controls.
+   Palette is taken from the zine itself: ink black, paper white, the back side's sky blue and lemon yellow. */
+@font-face {
+  font-family: "Bricolage";
+  src: url("../assets/fonts/BricolageGrotesque.ttf") format("truetype");
+  font-weight: 200 800; font-stretch: 75% 100%; font-display: swap;
+}
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --sky: #b1ddff;
+  --lemon: #fffc6d;
+  --graphite: #4f5d68;
+  --ground-hi: #f7fafc;
+  --ground-lo: #e3ebf1;
+  --hair: rgba(0, 0, 0, .16);
+  --ui: "Bricolage", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground-lo); }
+body {
+  font-family: var(--ui); font-size: 15px; line-height: 1.35; color: var(--ink);
+  font-variation-settings: "opsz" 14; -webkit-font-smoothing: antialiased; user-select: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.art { display: block; max-height: 30px; width: auto; }
+
+#app {
+  position: fixed; inset: 0;
+  background: radial-gradient(120% 95% at 50% 36%, var(--ground-hi) 0%, var(--ground-lo) 72%, #d9e3ea 100%);
+}
+
+/* ---------------------------------------------------------------- the zine in space */
+#viewport { position: absolute; inset: 0; perspective: 2800px; perspective-origin: 50% 42%; touch-action: none; }
+#world { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; will-change: transform; }
+.panel { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; }
+.face { position: absolute; inset: 0; background: var(--paper); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.face img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.face.back { transform: rotateX(180deg); }
+.face .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(20, 35, 50, .9), rgba(20, 35, 50, .35)); opacity: 0; }
+.face .ring { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 calc(3px * var(--inv, 1)) var(--lemon); opacity: 0; transition: opacity .18s; }
+#app[data-mode="overview"] .face { cursor: pointer; }
+#app[data-mode="overview"] .face.hover .ring { opacity: 1; }
+#app[data-mode="focus"] .face.peek { cursor: pointer; }
+#app[data-mode="intro"] #viewport { cursor: pointer; }
+#shadow { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(28, 52, 74, .28), rgba(28, 52, 74, 0)); }
+
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------------------------------------------------------------- the viewer (acetate barrier card) */
+#viewer { position: fixed; left: 0; top: 0; display: none; transform-origin: 0 0; touch-action: none; cursor: grab; }
+#app:not([data-mode="intro"]):not([data-mode="loading"]):not([data-mode="opening"]) #viewer { display: block; }
+#viewer.held { cursor: grabbing; }
+#viewer .film {
+  position: absolute; left: 0; top: 0; border-radius: 4px;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .08) 34%, rgba(255, 255, 255, 0) 58%, rgba(255, 255, 255, .16) 100%), rgba(214, 232, 246, .10);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .7), 0 24px 34px -24px rgba(12, 32, 52, .55);
+  transition: box-shadow .2s;
+}
+#viewer.near .film { box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 1px 0 rgba(255, 255, 255, .7), 0 24px 34px -24px rgba(12, 32, 52, .55); }
+#viewer.aligned .film { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 3px var(--lemon), 0 18px 28px -22px rgba(12, 32, 52, .55); }
+#viewer .tab {
+  position: absolute; top: 24%; height: 52%; border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, rgba(214, 232, 246, .7), rgba(240, 247, 252, .9));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+#viewer .tab b { display: block; width: 38%; height: 1.5px; border-radius: 1px; background: rgba(0, 0, 0, .5); }
+#viewer .chip {
+  position: absolute; top: -34px; padding: 3px 10px 4px; border-radius: 999px; background: var(--lemon); color: var(--ink);
+  font-size: 13px; font-weight: 640; box-shadow: 0 0 0 1px var(--ink); opacity: 0; transform: translateY(5px); transition: opacity .22s, transform .22s;
+}
+#viewer.flash .chip { opacity: 1; transform: none; }
+#viewer.snap { animation: snap .22s ease-out; }
+@keyframes snap { 0% { scale: 1.018; } 100% { scale: 1; } }
+
+#guides .g { position: fixed; height: 0; pointer-events: none; opacity: 0; transition: opacity .15s; border-top: 1px dashed rgba(0, 0, 0, .55); }
+#guides.on .g { opacity: 1; }
+#guides.locked .g { border-top: 2px solid var(--ink); box-shadow: 0 0 0 4px var(--lemon); }
+
+#scrub { position: fixed; left: 0; top: 0; height: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#scrub.on { opacity: 1; }
+#scrub .rail { position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px var(--tick, 10px)); background-position: var(--phase, 0px) 0; opacity: .55; }
+#scrub .knob { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--lemon); box-shadow: 0 0 0 1.5px var(--ink); }
+
+#home { position: fixed; right: 34px; bottom: 30px; width: 196px; height: 168px; display: none; cursor: grab; }
+#app[data-mode="overview"] #home, #app[data-mode="focus"] #home { display: block; }
+#home .slot { position: absolute; left: 6px; right: 6px; top: 6px; height: 128px; border-radius: 8px; border: 1px dashed rgba(0, 0, 0, .22); }
+#home .label { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 13px; color: var(--graphite); }
+
+/* ---------------------------------------------------------------- words and controls */
+#brand { position: fixed; left: 34px; top: 28px; }
+#brand p { margin: 0; }
+#brand .mark { font-size: 18px; font-weight: 680; font-stretch: 92%; letter-spacing: -.01em; }
+#brand .by { margin-top: 2px; font-size: 13px; color: var(--graphite); }
+
+#actions { position: fixed; right: 30px; top: 24px; display: flex; gap: 6px; }
+#actions button { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 560; transition: background .15s; }
+#actions button:hover { background: rgba(255, 255, 255, .7); }
+#actions svg { width: 18px; height: 18px; }
+#app[data-mode="intro"] #actions, #app[data-mode="loading"] #actions, #app[data-mode="opening"] #actions { visibility: hidden; }
+#app:not([data-mode="focus"]) #stripBtn { display: none; }
+
+.chev { position: fixed; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%; display: none; place-items: center; transition: background .15s, opacity .15s; }
+.chev svg { width: 22px; height: 22px; stroke-width: 1.5; }
+.chev:hover { background: rgba(255, 255, 255, .72); }
+.chev[disabled] { opacity: .2; cursor: default; }
+#prev { left: 22px; }
+#next { right: 22px; }
+#app[data-mode="focus"] .chev { display: grid; }
+
+#journey { position: fixed; left: 50%; bottom: 30px; width: 420px; height: 52px; margin-left: -210px; display: none; }
+#app[data-mode="overview"] #journey, #app[data-mode="focus"] #journey { display: block; }
+#path { position: absolute; left: 0; top: 0; width: 420px; height: 40px; }
+#path path { stroke: rgba(0, 0, 0, .28); stroke-width: 1.3; stroke-dasharray: 2 5; }
+#marks { position: absolute; left: 0; top: 0; margin: 0; padding: 0; list-style: none; }
+#marks li { position: absolute; }
+#marks button { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
+#marks button i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: transform .2s, background .2s; }
+#marks li.visited button i { background: var(--paper); }
+#marks li.here button i { background: var(--lemon); box-shadow: 0 0 0 1.5px var(--ink); transform: scale(1.45); }
+#marks button:hover i { transform: scale(1.3); }
+#marks .tip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: var(--graphite); opacity: 0; transition: opacity .15s; pointer-events: none; }
+#marks li:hover .tip { opacity: 1; }
+#count { position: absolute; left: 0; right: 0; top: 36px; margin: 0; text-align: center; font-size: 12px; color: var(--graphite); font-variant-numeric: tabular-nums; }
+
+#cue { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); margin: 0; font-size: 15px; color: var(--graphite); display: none; }
+#app[data-mode="intro"] #cue { display: block; }
+#tuck { position: fixed; left: 0; top: 0; margin: 0; padding: 3px 9px 4px; border-radius: 999px; background: rgba(255, 255, 255, .9);
+  box-shadow: 0 0 0 1px var(--hair); font-size: 12px; font-weight: 520; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .18s; }
+#tuck.on { opacity: 1; }
+#tuck .art { max-height: 28px; }
+#hint {
+  position: fixed; left: 50%; bottom: 104px; transform: translate(-50%, 6px); margin: 0; padding: 7px 14px 8px;
+  border-radius: 999px; background: rgba(255, 255, 255, .82); box-shadow: 0 0 0 1px var(--hair), 0 10px 24px -18px rgba(12, 32, 52, .5);
+  font-size: 14px; font-weight: 520; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
+}
+#hint.on { opacity: 1; transform: translate(-50%, 0); }
+#hint .art { max-height: 44px; }
+
+#loader { position: fixed; left: 50%; top: 50%; width: 160px; height: 2px; margin-left: -80px; background: rgba(0, 0, 0, .1); overflow: hidden; }
+#loader i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .2s; }
+#app:not([data-mode="loading"]) #loader { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

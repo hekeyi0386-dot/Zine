@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design… I guess?</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app" data-mode="loading" data-side="front">
+  <div id="viewport" aria-label="The zine">
+    <div id="shadow"></div>
+    <div id="world"></div>
+  </div>
+
+  <canvas id="ink" aria-hidden="true"></canvas>
+
+  <div id="guides" aria-hidden="true"><i class="g top"></i><i class="g bottom"></i></div>
+  <div id="viewer" aria-hidden="true">
+    <div class="film"></div>
+    <div class="tab"><b></b><b></b><b></b></div>
+    <div class="chip">Aligned</div>
+  </div>
+  <p id="tuck" aria-hidden="true"></p>
+  <div id="scrub" aria-hidden="true"><i class="rail"></i><i class="knob"></i></div>
+  <button id="home" type="button" aria-label="Take the viewer"><span class="slot"></span><span class="label"></span></button>
+
+  <header id="brand"><p class="mark"></p><p class="by"></p></header>
+  <nav id="actions" aria-label="Zine">
+    <button id="turnBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg><span></span></button>
+    <button id="stripBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15l4-6 4 6 4-6 4 6 4-6"/></svg><span></span></button>
+  </nav>
+  <button id="prev" class="chev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button id="next" class="chev" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+
+  <footer id="journey">
+    <svg id="path" viewBox="0 0 420 40" aria-hidden="true"><path id="pathLine" d="M10 26 C 70 6, 130 6, 175 22 S 280 38, 330 18 S 400 10, 410 16"/></svg>
+    <ol id="marks"></ol>
+    <p id="count"></p>
+  </footer>
+
+  <p id="cue"></p>
+  <p id="hint" aria-live="polite"></p>
+  <div id="loader"><i></i></div>
+</main>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
