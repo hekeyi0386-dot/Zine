@@ -696,7 +696,6 @@
     Object.assign(C.hints, BASE.hints, t ? t.hints : {});
     UI = t ? t.ui : UI_EN;
     document.documentElement.lang = t ? "zh-CN" : "en";
-    if (!quiet) { try { localStorage.setItem("zine.lang", C.lang); } catch (e) {} }   // only a choice the visitor made is remembered
     applyWords();
     $("#viewport").setAttribute("aria-label", UI.zine);
     prevBtn.setAttribute("aria-label", UI.prev); nextBtn.setAttribute("aria-label", UI.next);
@@ -709,9 +708,8 @@
     if (!quiet) document.dispatchEvent(new CustomEvent("zine:lang"));      // the tutorial re-words its current hint
   }
   function initLang() {
-    let saved = null;
-    try { saved = localStorage.getItem("zine.lang"); } catch (e) {}
-    C.lang = saved === "zh" ? "zh" : "en";                       // English unless the visitor chose Chinese
+    try { localStorage.removeItem("zine.lang"); } catch (e) {}    // an older version remembered the choice: forget it
+    C.lang = "en";                                                // every visit starts in English; the toggle changes it for this visit only
     $("#lang").addEventListener("click", () => setLang(C.lang === "zh" ? "en" : "zh"));
   }
 
