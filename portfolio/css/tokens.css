@@ -1,0 +1,35 @@
+/* ─────────────────────────────────────────────────────────────
+   Design tokens — the single source of the visual system.
+   Yellow is a signal, not a surface: it marks state & emphasis.
+   (#FFD60A on #FAFAFA is ~1.3:1, so yellow is never used as text
+   on light backgrounds — only as fill, rule, or marker, with
+   near-black ink on top of it.)
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --bg: #FAFAFA;
+  --ink: #111111;
+  --yellow: #FFD60A;
+  --gray: #86868B;
+
+  --ink-2: rgba(17, 17, 17, 0.72);
+  --line: rgba(17, 17, 17, 0.12);
+  --line-strong: rgba(17, 17, 17, 0.32);
+  --tint: #F0F0F1;
+  --gray-ink: #6E6E73; /* AA-compliant gray for small text on --bg */
+
+  --font-sans: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
+    "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --gutter: clamp(20px, 4vw, 56px);
+  --index-w: 208px;           /* persistent project index width (desktop) */
+  --header-h: 64px;
+  --radius: 14px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);       /* expo-out-ish */
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 180ms;
+  --t-med: 520ms;
+  --t-slow: 900ms;
+}
